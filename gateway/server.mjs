@@ -43,7 +43,10 @@ const server = http.createServer(async (req, res) => {
     (req.method === "GET" && pathname === "/v1/models") ||
     (req.method === "POST" && pathname === "/v1/chat/completions");
 
-  if (!allowed) return send(res, 404, "Endpoint not allowed");
+  if (!allowed) {
+    console.warn(`Rejected endpoint: ${req.method} ${pathname}`);
+    return send(res, 404, "Endpoint not allowed");
+  }
   if (!authorized(req.headers.authorization)) return send(res, 401, "Unauthorized");
 
   try {

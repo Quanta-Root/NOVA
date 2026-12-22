@@ -21,3 +21,6 @@ dist/
 
 # Local Tirion authentication settings
 /tirion/config/user-settings.toml
+
+# Local backup files
+*.bak

@@ -100,3 +100,31 @@ The project contains a separate gateway implementation under `gateway/`, includi
 The workflow-selection implementation and its five routing tests have passed. TypeScript typechecking, Omega validation, framework checks, and scaffold checks have also passed.
 
 These checks do not establish that complete autonomous multi-agent execution or live model integration has been successfully validated.
+
+## NOVA architecture and execution boundaries
+
+NOVA uses Omega to select between read-only planning and an implementation workflow. The implementation workflow contains Coder, Reviewer, and Verifier stages. Tirion execution is a separate approval-gated host integration.
+
+The Omega worker is configured with Docker isolation, a dedicated workspace, disabled network access, disabled environment inheritance, an explicit command allowlist, and a timeout.
+
+The model gateway exposes restricted authenticated API routes and reads credentials from mounted secret files. Its internal upstream connection uses HTTP, not TLS, and it should remain on trusted Docker networks.
+
+## Setup requirements
+
+- Node.js 22+ and npm
+
+- Docker for the configured worker sandbox
+
+- Omega CLI and project dependencies
+
+- Tirion CLI for the optional Tirion execution integration
+
+- A compatible model endpoint and locally configured credentials
+
+Install dependencies with `npm ci`, then copy `.env.example` to `.env` and configure the required variables. Never commit credentials or `.secrets/`.
+
+## Verification status
+
+Verified: TypeScript typechecking, five workflow routing tests, Omega configuration validation, framework validation (six files, zero warnings or errors), scaffold checks, gateway syntax, and Git whitespace checks.
+
+Not verified: live model routing, live inference, end-to-end autonomous execution, production deployment, or a production security audit.
