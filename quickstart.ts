@@ -47,13 +47,41 @@ if (!apiKey || !baseUrl || !model) {
 }
 
 const provider = new ChatCompletionsCompatibleProvider({
-  id: "freellmapi",
+  id: "gemini",
   model,
   baseUrl,
   apiKey
 });
 
-const providers = new ProviderRegistry().register(provider);
+function capProviderOutput(
+  source: ChatCompletionsCompatibleProvider,
+  limit: number
+): ChatCompletionsCompatibleProvider {
+  const capped = Object.create(source) as ChatCompletionsCompatibleProvider;
+
+  const cap = (
+    request: Parameters<ChatCompletionsCompatibleProvider["generate"]>[0]
+  ) => ({
+    ...request,
+    maxOutputTokens: Math.min(request.maxOutputTokens ?? limit, limit)
+  });
+
+  Object.defineProperty(capped, "generate", {
+    value: (request: Parameters<ChatCompletionsCompatibleProvider["generate"]>[0]) =>
+      source.generate(cap(request))
+  });
+
+  Object.defineProperty(capped, "stream", {
+    value: (request: Parameters<ChatCompletionsCompatibleProvider["stream"]>[0]) =>
+      source.stream(cap(request))
+  });
+
+  return capped;
+}
+
+const providers = new ProviderRegistry().register(
+  capProviderOutput(provider, 768)
+);
 
 const tools = new ToolRegistry();
 for (const tool of scaffoldTools) {
@@ -70,7 +98,42 @@ const app = createOmega({
   tools,
   skills,
   agents: novaAgents,
-  defaultAgent: "nova-coordinator"
+  defaultAgent: "nova-coordinator",
+  approveTool: (request, context) => {
+    const deny = (reason: string) => ({
+      approved: false,
+      reason,
+      reviewerId: "nova-smoke-test-policy"
+    });
+
+    if (mode !== "implement") {
+      return deny("Approval denied: this run is read-only.");
+    }
+
+    if (context.agent.id !== "nova-coder") {
+      return deny("Approval denied: only nova-coder may write.");
+    }
+
+    if (request.toolName !== "terminal_write") {
+      return deny("Approval denied: this smoke test permits terminal_write only.");
+    }
+
+    const args = request.arguments;
+
+    if (
+      args.path !== "NOVA_E2E_PROOF.md" ||
+      typeof args.content !== "string" ||
+      args.content.length > 12000
+    ) {
+      return deny("Approval denied: only a bounded write to NOVA_E2E_PROOF.md is permitted.");
+    }
+
+    return {
+      approved: true,
+      reason: "Authorized creation of the NOVA E2E proof artifact.",
+      reviewerId: "nova-e2e-proof-policy"
+    };
+  }
 });
 
 const output = await app.runWorkflow(selectedWorkflow as unknown as OmegaWorkflowLike, userInput, {

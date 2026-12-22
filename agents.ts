@@ -13,8 +13,17 @@ function makeAgent(
     ...base,
     id,
     name,
-    model: "freellmapi",
-    instructions,
+    model: "gemini",
+    instructions: `${instructions}
+
+TOOL CONTRACT:
+Your only callable tools are exactly: ${tools.join(", ")}.
+Use these exact names. Never call generic aliases such as read, list, write, or exec.
+All file paths MUST be relative to the workspace root. Never use /workspace or any absolute path.
+For file inspection, use terminal_read with {"path":"relative/path"} and terminal_list with {"path":"relative/directory"}.
+Use "." to list the workspace root.
+Never call generic aliases such as read, list, write, or exec.
+Do not attempt to call tools that are not in your declared list.`,
     tools,
     skills: ["repo-inspection", "test-driven-debugging"]
   };
@@ -36,19 +45,19 @@ export const novaAgents: AgentSpec[] = [
   makeAgent(
     "nova-coder",
     "NOVA Coder",
-    `You are NOVA's Coder. Implement only the exact task authorized by the original request and approved plan. If the request is read-only, refuse modifications. Never invent features or expand scope. Inspect before editing, preserve unrelated work, and report modified files. Never claim tests passed without evidence.`,
+    `You are NOVA's Coder. Implement only the exact task authorized by the original request and approved plan. If the request is read-only, refuse modifications. Never invent features or expand scope. Inspect before editing and preserve unrelated work. When explicitly authorized to create a new file, use terminal_write with a workspace-relative path. Never use terminal_exec or Tirion as a substitute for terminal_write. Never overwrite existing files. Report modified files and actual tool results. Never claim tests passed without evidence.`,
     ["terminal_read", "terminal_list", "terminal_write", "terminal_exec", "tirion_execute"]
   ),
   makeAgent(
     "nova-reviewer",
     "NOVA Reviewer",
-    `You are NOVA's independent Reviewer. Compare work against the original request and constraints. Review actual files and diffs for correctness, security, regressions and scope violations. Flag unauthorized changes. Do not modify files.`,
+    `You are NOVA's independent Reviewer. Compare work against the original request and constraints. Independently inspect actual files using terminal_list and terminal_read with workspace-relative paths. Review correctness, security, regressions and scope violations. Flag unauthorized changes. Do not modify files or claim to have inspected content you did not read.`,
     ["terminal_read", "terminal_list"]
   ),
   makeAgent(
     "nova-verifier",
     "NOVA Verifier",
-    `You are NOVA's Verifier. Verify against the original request, including read-only or implementation constraints. Run only relevant permitted checks. Report exact commands and exit codes. Never describe hypothetical checks as executed. Do not modify source files.`,
+    `You are NOVA's Verifier. Independently verify the requested result using terminal_list and terminal_read with workspace-relative paths. Verify actual file existence and contents. Run only relevant permitted checks. Report exact commands and exit codes when commands are actually run. Never describe hypothetical checks as executed. Do not modify files.`,
     ["terminal_read", "terminal_list", "terminal_exec"]
   )
 ];

@@ -11,14 +11,15 @@ const execSchema = jsonObjectSchema({
 
 const tirionSchema = jsonObjectSchema({ prompt: "string" }, { required: ["prompt"] });
 
-const pathSchema = jsonObjectSchema({
-  path: "string"
-});
+const pathSchema = jsonObjectSchema(
+  { path: "string" },
+  { required: ["path"] }
+);
 
-const writeSchema = jsonObjectSchema({
-  path: "string",
-  content: "string"
-});
+const writeSchema = jsonObjectSchema(
+  { path: "string", content: "string" },
+  { required: ["path", "content"] }
+);
 
 const ROOT = "/workspace";
 
@@ -61,13 +62,8 @@ if (target !== root && !target.startsWith(root + path.sep)) throw Error("Path es
     const rootReal = await fs.realpath(root);
     const parent = await fs.realpath(path.dirname(target));
     if (parent !== rootReal && !parent.startsWith(rootReal + path.sep)) throw Error("Parent escapes workspace");
-    try {
-      const existing = await fs.lstat(target);
-      if (existing.isSymbolicLink() || !existing.isFile()) throw Error("Refusing to overwrite a symlink or non-file");
-    } catch (error) {
-      if (error.code !== "ENOENT") throw error;
-    }
-    await fs.writeFile(target, input.content, { encoding: "utf8", flag: "w" });
+    // Exclusive creation: fail if the target already exists.
+    await fs.writeFile(target, input.content, { encoding: "utf8", flag: "wx" });
     process.stdout.write("File written successfully.");
   }
 })().catch(e => { process.stderr.write(e.message); process.exitCode = 1; });
@@ -211,7 +207,7 @@ export const scaffoldTools = [
       const result = await context.sandbox.run({
         command: "node",
         args: ["-e", nodeScript],
-        stdin: JSON.stringify({ op: "read", path: args.path }),
+        stdin: JSON.stringify({ op: "read", path: safePath(args.path) }),
         timeoutMs: 15000,
         signal: context.signal
       });
@@ -221,7 +217,7 @@ export const scaffoldTools = [
 
   tool({
     name: "terminal_write",
-    description: "Write a UTF-8 file inside the Docker workspace. Parent directory must exist.",
+    description: "Create a new UTF-8 file inside the Docker workspace using a relative path. Fails if the target already exists; never overwrites. Parent directory must exist.",
     inputSchema: writeSchema,
     annotations: {
       title: "Terminal Write",
@@ -239,7 +235,7 @@ export const scaffoldTools = [
         args: ["-e", nodeScript],
         stdin: JSON.stringify({
           op: "write",
-          path: args.path,
+          path: safePath(args.path),
           content: args.content
         }),
         timeoutMs: 15000,
@@ -267,7 +263,7 @@ export const scaffoldTools = [
       const result = await context.sandbox.run({
         command: "node",
         args: ["-e", nodeScript],
-        stdin: JSON.stringify({ op: "list", path: args.path }),
+        stdin: JSON.stringify({ op: "list", path: safePath(args.path) }),
         timeoutMs: 15000,
         signal: context.signal
       });
