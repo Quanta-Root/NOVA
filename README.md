@@ -2,7 +2,7 @@
 
 **Networked Orchestration for Verified Autonomous Development**
 
-NOVA is a multi-agent software engineering project built using the Omega framework. It is designed to coordinate software development tasks through specialized agents and configurable workflows.
+NOVA is a multi-agent software engineering project built using the Omega framework. It coordinates software development tasks through specialized agents and configurable workflows.
 
 ## Project structure
 
@@ -30,46 +30,44 @@ NOVA/
 └── README.md
 ```
 
-## Workflow modes
+## Requirements
 
-NOVA currently supports two workflow selections:
+For installation and local validation:
 
-- **Read-only:** Selects the analysis and planning workflow without the implementation agents.
-- **Implementation:** Selects the workflow containing the Coder, Reviewer, and Verifier stages.
+- Node.js 22+
+- npm
+- Git
 
-Read-only is the default when no mode is specified.
+Additional requirements for optional integrations:
 
-## Running NOVA
+- Docker for the configured worker sandbox.
+- A compatible model endpoint and credentials for live model execution.
+- Tirion CLI for the optional Tirion execution integration.
 
-Install dependencies:
-
-```bash
-npm install
-```
-
-Create the local environment file:
+## Clone and install
 
 ```bash
+git clone https://github.com/Quanta-Root/NOVA.git
+cd NOVA
+npm ci
 cp .env.example .env
 ```
 
-Configure the required environment variables before running NOVA.
+The `.env` file is required by the startup command, but model credentials are not required for local validation.
 
-Read-only execution:
+Never commit `.env`, credentials, or `.secrets/`.
 
-```bash
-npm start -- --run --read-only "Describe the task here"
-```
+## Verify the installation
 
-Implementation workflow:
+Run:
 
 ```bash
-npm start -- --run --implement "Describe the task here"
+npm start
 ```
 
-## Validation
+Without the `--run` argument, NOVA prints its execution instructions and exits. It does not start a model request.
 
-Run the available project checks:
+Run the project checks:
 
 ```bash
 npm run typecheck
@@ -79,11 +77,48 @@ npm run framework
 npm run check:scaffold
 ```
 
-The routing tests cover workflow selection, node and edge consistency, final-output routing, and preservation of workflow configuration.
+These checks cover TypeScript, workflow selection, Omega configuration, framework validation, and scaffold checks.
+
+## Workflow modes
+
+NOVA currently supports two workflow selections:
+
+- **Read-only:** Selects the analysis and planning workflow without implementation agents.
+- **Implementation:** Selects the workflow containing the Coder, Reviewer, and Verifier stages.
+
+Read-only is the default when no mode is specified.
+
+## Running with a model
+
+Live execution requires a compatible model endpoint and locally configured credentials.
+
+Configure the relevant variables in `.env`:
+
+```dotenv
+OMEGA_MODEL_API_KEY=
+OMEGA_MODEL_BASE_URL=
+OMEGA_MODEL=
+```
+
+Then choose a workflow mode:
+
+Read-only:
+
+```bash
+npm start -- --run --read-only "Describe the task here"
+```
+
+Implementation:
+
+```bash
+npm start -- --run --implement "Describe the task here"
+```
+
+Only run implementation tasks when you understand and approve the requested changes and the configured tool permissions.
 
 ## Sandbox configuration
 
-The configured Omega sandbox uses Docker with:
+The configured Omega worker uses Docker isolation with:
 
 - Network access disabled.
 - Environment inheritance disabled.
@@ -91,40 +126,62 @@ The configured Omega sandbox uses Docker with:
 - A dedicated workspace.
 - A configured execution timeout.
 
-## Model gateway
+Docker is needed for the configured worker sandbox, not for the basic installation and static validation checks.
 
-The project contains a separate gateway implementation under `gateway/`, including its server, Dockerfile, and Compose configuration.
+## Optional integrations
+
+### Tirion
+
+Tirion execution is a separate approval-gated host integration. It is not required for cloning the repository or running the basic validation checks.
+
+### Model gateway
+
+The `gateway/` directory contains a separate authenticated model gateway implementation.
+
+Its Compose configuration expects:
+
+- A built `nova-model-gateway:latest` image.
+- The external Docker networks `nova_model_internal` and `nova_tirion_internal`.
+- An upstream service reachable as `freellmapi`.
+- Local secret files at `.secrets/upstream_api_key` and `.secrets/gateway_token`.
+
+The gateway uses an internal HTTP upstream connection, not TLS. Keep it restricted to trusted Docker networks. Do not expose it directly to the public internet without an appropriate security review.
+
+The gateway is an advanced, optional integration. It is not part of the basic clone-and-validate procedure.
 
 ## Development status
 
-The workflow-selection implementation and its five routing tests have passed. TypeScript typechecking, Omega validation, framework checks, and scaffold checks have also passed.
+The workflow-selection implementation and its five routing tests have passed.
 
-These checks do not establish that complete autonomous multi-agent execution or live model integration has been successfully validated.
+TypeScript typechecking, Omega validation, framework checks, and scaffold checks have also passed.
 
-## NOVA architecture and execution boundaries
+**Verified:**
+- Clean GitHub clone and dependency installation.
+- TypeScript typechecking.
+- Five workflow routing tests.
+- Omega configuration validation.
+- Framework validation.
+- Scaffold checks.
+- Gateway syntax and Git whitespace checks.
 
-NOVA uses Omega to select between read-only planning and an implementation workflow. The implementation workflow contains Coder, Reviewer, and Verifier stages. Tirion execution is a separate approval-gated host integration.
+**Not yet verified:**
+- Live model routing.
+- Live model inference.
+- End-to-end autonomous multi-agent execution.
+- Production deployment.
+- Independent production security audit.
 
-The Omega worker is configured with Docker isolation, a dedicated workspace, disabled network access, disabled environment inheritance, an explicit command allowlist, and a timeout.
+Passing the local checks does not establish that complete autonomous execution or live model integration works.
 
-The model gateway exposes restricted authenticated API routes and reads credentials from mounted secret files. Its internal upstream connection uses HTTP, not TLS, and it should remain on trusted Docker networks.
+## Contributing and reporting issues
 
-## Setup requirements
+External testers are welcome to clone the repository, run the validation commands, and report reproducible issues.
 
-- Node.js 22+ and npm
+When reporting a problem, include:
 
-- Docker for the configured worker sandbox
+- Operating system and Node.js version.
+- The command that failed.
+- The relevant error output.
+- Steps to reproduce the issue.
 
-- Omega CLI and project dependencies
-
-- Tirion CLI for the optional Tirion execution integration
-
-- A compatible model endpoint and locally configured credentials
-
-Install dependencies with `npm ci`, then copy `.env.example` to `.env` and configure the required variables. Never commit credentials or `.secrets/`.
-
-## Verification status
-
-Verified: TypeScript typechecking, five workflow routing tests, Omega configuration validation, framework validation (six files, zero warnings or errors), scaffold checks, gateway syntax, and Git whitespace checks.
-
-Not verified: live model routing, live inference, end-to-end autonomous execution, production deployment, or a production security audit.
+Do not include API keys, tokens, `.env` contents, or other secrets in issue reports.
