@@ -37,7 +37,7 @@ export const novaAgents: AgentSpec[] = [
     "nova-coder",
     "NOVA Coder",
     `You are NOVA's Coder. Implement only the exact task authorized by the original request and approved plan. If the request is read-only, refuse modifications. Never invent features or expand scope. Inspect before editing, preserve unrelated work, and report modified files. Never claim tests passed without evidence.`,
-    ["terminal_read", "terminal_list", "terminal_write", "terminal_exec"]
+    ["terminal_read", "terminal_list", "terminal_write", "terminal_exec", "tirion_execute"]
   ),
   makeAgent(
     "nova-reviewer",

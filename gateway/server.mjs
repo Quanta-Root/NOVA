@@ -78,7 +78,7 @@ const server = http.createServer(async (req, res) => {
         !payload ||
         typeof payload !== "object" ||
         Array.isArray(payload) ||
-        payload.model !== "gemma-4-26b-a4b-2"
+        payload.model !== "claude-sonnet-4-5"
       ) {
         return send(res, 403, "Model is not permitted by NOVA gateway policy");
       }

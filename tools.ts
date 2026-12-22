@@ -1,5 +1,6 @@
 import { jsonObjectSchema, tool } from "@future-agi/omega-core";
 import path from "node:path";
+import { spawn } from "node:child_process";
 
 const execSchema = jsonObjectSchema({
   command: "string",
@@ -7,6 +8,8 @@ const execSchema = jsonObjectSchema({
   cwd: "string",
   timeoutMs: "integer"
 }, { required: ["command", "args", "cwd", "timeoutMs"] });
+
+const tirionSchema = jsonObjectSchema({ prompt: "string" }, { required: ["prompt"] });
 
 const pathSchema = jsonObjectSchema({
   path: "string"
@@ -55,8 +58,15 @@ if (target !== root && !target.startsWith(root + path.sep)) throw Error("Path es
       type: e.isDirectory() ? "directory" : e.isFile() ? "file" : "other"
     }))));
   } else if (input.op === "write") {
+    const rootReal = await fs.realpath(root);
     const parent = await fs.realpath(path.dirname(target));
-    if (parent !== root && !parent.startsWith(root + path.sep)) throw Error("Parent escapes workspace");
+    if (parent !== rootReal && !parent.startsWith(rootReal + path.sep)) throw Error("Parent escapes workspace");
+    try {
+      const existing = await fs.lstat(target);
+      if (existing.isSymbolicLink() || !existing.isFile()) throw Error("Refusing to overwrite a symlink or non-file");
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
     await fs.writeFile(target, input.content, { encoding: "utf8", flag: "w" });
     process.stdout.write("File written successfully.");
   }
@@ -73,6 +83,83 @@ const common = {
 };
 
 export const scaffoldTools = [
+  tool({
+    name: "tirion_execute",
+    description: "Run Tirion in Build mode inside the NOVA workspace. Uses model inference and may modify workspace files; only use for explicitly authorized implementation tasks.",
+    inputSchema: tirionSchema,
+    annotations: {
+      title: "Tirion Execute",
+      readOnly: false,
+      destructive: true,
+      idempotent: false,
+      risk: "high",
+      approval: { mode: "always", reason: "Tirion invokes a model and can modify workspace files." },
+      ...common
+    },
+    async execute(input, context) {
+      const args = input as { prompt: string };
+      const prompt = args.prompt.trim();
+      if (!prompt || prompt.length > 20000) {
+        throw new Error("Prompt must contain 1–20000 characters.");
+      }
+
+      const cwd = path.resolve(process.cwd(), ".omega/workspace");
+      const env: NodeJS.ProcessEnv = {};
+      for (const key of [
+        "PATH", "HOME", "LANG", "LC_ALL", "TERM",
+        "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME",
+        "XDG_STATE_HOME", "XDG_RUNTIME_DIR"
+      ]) {
+        const value = process.env[key];
+        if (value !== undefined) env[key] = value;
+      }
+
+      return await new Promise<{ exitCode: number | null; signal: string | null; timedOut: boolean; stdout: string; stderr: string }>((resolve, reject) => {
+        const child = spawn("tirion", [
+          "--prompt", prompt,
+          "--mode", "build",
+          "--access", "workspace",
+          "--shell-sandbox", "required",
+          "--prompt-permission-mode", "fail-on-ask",
+          "--no-subagents",
+          "--max-model-requests", "4",
+          "--timeout", "600",
+          "--format", "result-json"
+        ], { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
+
+        let stdout = "";
+        let stderr = "";
+        let timedOut = false;
+        const timer = setTimeout(() => {
+          timedOut = true;
+          child.kill("SIGTERM");
+        }, 610000);
+
+        const abort = () => child.kill("SIGTERM");
+        context.signal?.addEventListener("abort", abort, { once: true });
+
+        child.stdout.setEncoding("utf8");
+        child.stderr.setEncoding("utf8");
+        child.stdout.on("data", chunk => {
+          if (stdout.length < 50000) stdout += String(chunk).slice(0, 50000 - stdout.length);
+        });
+        child.stderr.on("data", chunk => {
+          if (stderr.length < 10000) stderr += String(chunk).slice(0, 10000 - stderr.length);
+        });
+
+        child.on("error", error => {
+          clearTimeout(timer);
+          context.signal?.removeEventListener("abort", abort);
+          reject(error);
+        });
+        child.on("close", (code, signal) => {
+          clearTimeout(timer);
+          context.signal?.removeEventListener("abort", abort);
+          resolve({ exitCode: code, signal, timedOut, stdout, stderr });
+        });
+      });
+    }
+  }),
   tool({
     name: "terminal_exec",
     description: "Execute an allowlisted command inside the isolated Docker workspace.",
