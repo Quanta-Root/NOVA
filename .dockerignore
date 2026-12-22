@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+node_modules
+dist
+.omega
+*.bak
+output*.txt
+sync-key.py
+
+.tirion-home
+.secrets
+*.pre-routing.bak

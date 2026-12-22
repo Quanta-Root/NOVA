@@ -1,0 +1,158 @@
+{
+  "id": "nova-workflow",
+  "name": "NOVA Multi-Agent Workflow",
+  "description": "Controlled multi-agent software engineering pipeline.",
+  "entryNodeIds": [
+    "input"
+  ],
+  "outputNodeId": "final",
+  "nodes": [
+    {
+      "id": "input",
+      "kind": "input",
+      "label": "User Request",
+      "config": {
+        "value": "{{input}}"
+      }
+    },
+    {
+      "id": "coordinator_plan",
+      "kind": "agent",
+      "label": "Coordinator - Initial Planning",
+      "config": {
+        "agentId": "nova-coordinator",
+        "inputFrom": "nodes.input"
+      }
+    },
+    {
+      "id": "planner",
+      "kind": "agent",
+      "label": "Planner",
+      "config": {
+        "agentId": "nova-planner",
+        "input": "AUTHORITATIVE ORIGINAL USER REQUEST:\n{{input}}\n\nFollow the original request and its constraints exactly. Do not expand or reinterpret its scope.\n\nCoordinator plan:\n{{nodes.coordinator_plan.content}}"
+      }
+    },
+    {
+      "id": "coder",
+      "kind": "agent",
+      "label": "Coder",
+      "config": {
+        "agentId": "nova-coder",
+        "input": "AUTHORITATIVE ORIGINAL USER REQUEST:\n{{input}}\n\nFollow the original request and its constraints exactly. Do not expand or reinterpret its scope.\n\nPlanner report:\n{{nodes.planner.content}}"
+      }
+    },
+    {
+      "id": "reviewer",
+      "kind": "agent",
+      "label": "Independent Reviewer",
+      "config": {
+        "agentId": "nova-reviewer",
+        "input": "AUTHORITATIVE ORIGINAL USER REQUEST:\n{{input}}\n\nFollow the original request and its constraints exactly. Do not expand or reinterpret its scope.\n\nCoder report:\n{{nodes.coder.content}}"
+      }
+    },
+    {
+      "id": "verifier",
+      "kind": "agent",
+      "label": "Verifier",
+      "config": {
+        "agentId": "nova-verifier",
+        "input": "AUTHORITATIVE ORIGINAL USER REQUEST:\n{{input}}\n\nFollow the original request and its constraints exactly. Do not expand or reinterpret its scope.\n\nReviewer report:\n{{nodes.reviewer.content}}"
+      }
+    },
+    {
+      "id": "coordinator_final",
+      "kind": "agent",
+      "label": "Coordinator - Final Synthesis",
+      "config": {
+        "agentId": "nova-coordinator",
+        "input": "Original user request:\n{{input}}\n\nInitial coordinator plan:\n{{nodes.coordinator_plan.content}}\n\nPlanner report:\n{{nodes.planner.content}}\n\nCoder report:\n{{nodes.coder.content}}\n\nReviewer report:\n{{nodes.reviewer.content}}\n\nVerifier report:\n{{nodes.verifier.content}}\n\nSynthesize the results. Clearly distinguish completed work, review findings, and verified test evidence. Do not claim anything that the evidence does not support."
+      }
+    },
+    {
+      "id": "final",
+      "kind": "output",
+      "label": "Final Output",
+      "config": {
+        "inputFrom": "nodes.coordinator_final.content"
+      }
+    },
+    {
+      "id": "coordinator_readonly_final",
+      "kind": "agent",
+      "label": "Coordinator - Read-only Synthesis",
+      "config": {
+        "agentId": "nova-coordinator",
+        "input": "Original user request:\n{{input}}\n\nInitial coordinator plan:\n{{nodes.coordinator_plan.content}}\n\nPlanner report:\n{{nodes.planner.content}}\n\nSynthesize the inspection findings. Report recommendations separately from completed actions. Do not modify files or claim unverified results."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "input-coordinator",
+      "source": "input",
+      "target": "coordinator_plan",
+      "kind": "next"
+    },
+    {
+      "id": "coordinator-planner",
+      "source": "coordinator_plan",
+      "target": "planner",
+      "kind": "next"
+    },
+    {
+      "id": "planner-coder",
+      "source": "planner",
+      "target": "coder",
+      "kind": "next"
+    },
+    {
+      "id": "coder-reviewer",
+      "source": "coder",
+      "target": "reviewer",
+      "kind": "next"
+    },
+    {
+      "id": "reviewer-verifier",
+      "source": "reviewer",
+      "target": "verifier",
+      "kind": "next"
+    },
+    {
+      "id": "verifier-coordinator",
+      "source": "verifier",
+      "target": "coordinator_final",
+      "kind": "next"
+    },
+    {
+      "id": "coordinator-final",
+      "source": "coordinator_final",
+      "target": "final",
+      "kind": "next"
+    },
+    {
+      "id": "planner-readonly-final",
+      "source": "planner",
+      "target": "coordinator_readonly_final",
+      "kind": "next"
+    },
+    {
+      "id": "readonly-final-output",
+      "source": "coordinator_readonly_final",
+      "target": "final",
+      "kind": "next"
+    }
+  ],
+  "metadata": {
+    "source": "nova",
+    "agentIds": [
+      "nova-coordinator",
+      "nova-planner",
+      "nova-coder",
+      "nova-reviewer",
+      "nova-verifier"
+    ],
+    "omegaSchemaVersion": "2026-05-25",
+    "omegaSchemaArtifactKind": "workflow"
+  }
+}

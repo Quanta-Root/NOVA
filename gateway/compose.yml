@@ -1,0 +1,47 @@
+services:
+  nova-model-gateway:
+    image: nova-model-gateway:latest
+    container_name: nova-model-gateway
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      UPSTREAM_BASE_URL: "http://freellmapi:3001/v1"
+      UPSTREAM_KEY_FILE: "/run/secrets/upstream_api_key"
+      GATEWAY_TOKEN_FILE: "/run/secrets/gateway_token"
+    secrets:
+      - upstream_api_key
+      - gateway_token
+    networks:
+      - nova_model_internal
+      - nova_tirion_internal
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 100
+    mem_limit: 512m
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8080/health').then(r => {if (!r.ok) process.exit(1)}).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+secrets:
+  upstream_api_key:
+    file: ../.secrets/upstream_api_key
+  gateway_token:
+    file: ../.secrets/gateway_token
+
+networks:
+  nova_model_internal:
+    external: true
+  nova_tirion_internal:
+    external: true

@@ -1,0 +1,83 @@
+import {
+  ChatCompletionsCompatibleProvider,
+  ProviderRegistry,
+  SkillRegistry,
+  ToolRegistry,
+  createOmega,
+  type OmegaWorkflowLike
+} from "@future-agi/omega-core";
+
+import workflowJson from "./omega.workflow.json" with { type: "json" };
+import { selectWorkflow } from "./workflow-selection.js";
+
+import { novaAgents } from "./agents.js";
+import { scaffoldTools } from "./tools.js";
+import { scaffoldSkills } from "./skills.js";
+
+const args = process.argv.slice(2);
+
+if (args[0] !== "--run") {
+  console.log('NOVA is configured. To execute: npm start -- --run [--read-only|--implement] "your task"');
+  process.exit(0);
+}
+
+const runArgs = args.slice(1);
+const modeFlag =
+  runArgs[0] === "--implement" || runArgs[0] === "--read-only"
+    ? runArgs.shift()
+    : undefined;
+
+const mode = modeFlag === "--implement" ? "implement" : "read-only";
+const userInput = runArgs.join(" ").trim();
+
+if (!userInput) {
+  throw new Error("Provide a task after --run and the optional mode flag.");
+}
+
+const selectedWorkflow = selectWorkflow(workflowJson, mode);
+
+console.log(`NOVA mode: ${mode}`);
+
+const apiKey = process.env.OMEGA_MODEL_API_KEY;
+const baseUrl = process.env.OMEGA_MODEL_BASE_URL;
+const model = process.env.OMEGA_MODEL;
+
+if (!apiKey || !baseUrl || !model) {
+  throw new Error("Missing required model configuration in .env");
+}
+
+const provider = new ChatCompletionsCompatibleProvider({
+  id: "freellmapi",
+  model,
+  baseUrl,
+  apiKey
+});
+
+const providers = new ProviderRegistry().register(provider);
+
+const tools = new ToolRegistry();
+for (const tool of scaffoldTools) {
+  tools.register(tool);
+}
+
+const skills = new SkillRegistry();
+for (const skill of scaffoldSkills) {
+  skills.register(skill);
+}
+
+const app = createOmega({
+  providers,
+  tools,
+  skills,
+  agents: novaAgents,
+  defaultAgent: "nova-coordinator"
+});
+
+const output = await app.runWorkflow(selectedWorkflow as unknown as OmegaWorkflowLike, userInput, {
+  sessionId: `nova-${Date.now()}`,
+  userId: "local-user",
+  workspaceId: "local-workspace",
+  maxSupersteps: 20
+});
+
+console.log(JSON.stringify(output, null, 2));

@@ -1,0 +1,23 @@
+.omega/*
+!.omega/framework/
+node_modules/
+dist/
+.env
+
+# Local sandbox workspace
+.omega/workspace/
+
+.secrets/
+
+# Local Tirion state
+.tirion-home/
+
+# Local backups
+*.pre-routing.bak
+
+# Environment files (keep the example template)
+.env.*
+!.env.example
+
+# Local Tirion authentication settings
+/tirion/config/user-settings.toml
