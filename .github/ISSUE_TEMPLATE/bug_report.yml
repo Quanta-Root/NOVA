@@ -1,0 +1,83 @@
+name: Bug report
+description: Report a reproducible problem with NOVA.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing NOVA. Please provide enough detail to reproduce the issue.
+
+        **Never include API keys, passwords, access tokens, `.env` contents, or other secrets.**
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Bug summary
+      description: What went wrong?
+      placeholder: Describe the problem clearly.
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "e.g. Ubuntu 24.04, Windows 11, macOS"
+    validations:
+      required: true
+
+  - type: input
+    id: node
+    attributes:
+      label: Node.js version
+      placeholder: "e.g. v22.x"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the commands or actions that trigger the issue.
+      placeholder: |
+        1. Clone the repository.
+        2. Run ...
+        3. Observe the error.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      placeholder: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      placeholder: What happened instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant error output
+      description: Remove secrets and personal information before sharing logs.
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I checked whether a similar issue already exists.
+          required: true
+        - label: I removed secrets and sensitive information from this report.
+          required: true
