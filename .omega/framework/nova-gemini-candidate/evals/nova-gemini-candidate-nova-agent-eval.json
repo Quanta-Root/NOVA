@@ -1,0 +1,73 @@
+{
+  "cases": [
+    {
+      "id": "nova-readiness",
+      "input": "Explain NOVA's multi-agent engineering workflow and its verification safeguards.",
+      "judges": [
+        {
+          "id": "expected-output",
+          "kind": "output.contains",
+          "params": {
+            "all": [
+              "NOVA"
+            ]
+          }
+        }
+      ],
+      "metadata": {
+        "omega": {
+          "framework": {
+            "agentId": "nova",
+            "bundleId": "nova-gemini-candidate",
+            "caseId": "nova-readiness"
+          }
+        }
+      },
+      "sessionId": "framework-nova-gemini-candidate-nova-nova-readiness",
+      "tags": [
+        "framework",
+        "conformance"
+      ]
+    }
+  ],
+  "description": "Code-first conformance suite for AgentSpec nova.",
+  "id": "nova-gemini-candidate-nova-agent-eval",
+  "judges": [
+    {
+      "id": "trace-model-turn",
+      "kind": "trace.includes",
+      "params": {
+        "kinds": [
+          "run.started",
+          "model.requested",
+          "model.responded"
+        ]
+      }
+    },
+    {
+      "id": "model-turn-budget",
+      "kind": "trace.max_turns",
+      "params": {
+        "max": 8
+      }
+    },
+    {
+      "id": "tool-success-rate",
+      "kind": "tool.success_rate",
+      "params": {
+        "min": 1
+      }
+    }
+  ],
+  "metadata": {
+    "omega": {
+      "framework": {
+        "agentId": "nova",
+        "artifact": "agent_eval_suite",
+        "bundleId": "nova-gemini-candidate"
+      }
+    }
+  },
+  "name": "NOVA Agent Conformance",
+  "passThreshold": 1
+}

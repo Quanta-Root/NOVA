@@ -1,0 +1,38 @@
+{
+  "candidates": [
+    {
+      "description": "Baseline candidate generated from a code-first Omega agent.",
+      "id": "nova-baseline",
+      "metadata": {
+        "omega": {
+          "framework": {
+            "agentId": "nova",
+            "bundleId": "nova-gemini-candidate",
+            "role": "baseline"
+          }
+        }
+      },
+      "spec": "../agents/nova.json"
+    }
+  ],
+  "constraints": {
+    "maxFailedScenarios": 0,
+    "maxFailedSuites": 0,
+    "minImprovement": 0,
+    "minScore": 1,
+    "requireAllPassed": true
+  },
+  "evalSuites": [
+    "../evals/nova-gemini-candidate-nova-agent-eval.json"
+  ],
+  "id": "nova-gemini-candidate-nova-agent-optimization",
+  "metadata": {
+    "omega": {
+      "framework": {
+        "agentId": "nova",
+        "bundleId": "nova-gemini-candidate",
+        "optimizer": "agent"
+      }
+    }
+  }
+}

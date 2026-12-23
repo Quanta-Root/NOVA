@@ -1,0 +1,38 @@
+{
+  "agents": [],
+  "candidates": [
+    {
+      "description": "Baseline candidate generated from a code-first Omega workflow.",
+      "id": "nova-workflow-baseline",
+      "metadata": {
+        "omega": {
+          "framework": {
+            "bundleId": "nova-gemini-candidate",
+            "role": "baseline",
+            "workflowId": "nova-workflow"
+          }
+        }
+      },
+      "workflow": "../workflows/nova-workflow.json"
+    }
+  ],
+  "constraints": {
+    "maxFailedSuites": 0,
+    "minImprovement": 0,
+    "minScore": 1,
+    "requireAllPassed": true
+  },
+  "id": "nova-gemini-candidate-nova-workflow-workflow-optimization",
+  "metadata": {
+    "omega": {
+      "framework": {
+        "bundleId": "nova-gemini-candidate",
+        "optimizer": "workflow",
+        "workflowId": "nova-workflow"
+      }
+    }
+  },
+  "workflowEvalSuites": [
+    "../workflow-evals/nova-gemini-candidate-nova-workflow-workflow-eval.json"
+  ]
+}
