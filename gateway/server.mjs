@@ -31,7 +31,7 @@ function send(res, status, message) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, "http://gateway.local");
+  const url = new URL(req.url, "https://gateway.local");
   const pathname = url.pathname;
 
   if (req.method === "GET" && pathname === "/health") {
@@ -44,7 +44,7 @@ const server = http.createServer(async (req, res) => {
     (req.method === "POST" && pathname === "/v1/chat/completions");
 
   if (!allowed) {
-    console.warn(`Rejected endpoint: ${req.method} ${pathname}`);
+    console.warn("Rejected endpoint request");
     return send(res, 404, "Endpoint not allowed");
   }
   if (!authorized(req.headers.authorization)) return send(res, 401, "Unauthorized");

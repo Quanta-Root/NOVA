@@ -100,9 +100,13 @@ export const scaffoldTools = [
       }
 
       const cwd = path.resolve(process.cwd(), ".omega/workspace");
+      const home = process.env.HOME;
+      if (!home) throw new Error("HOME is not configured.");
+      const tirionPath = path.join(home, ".local", "bin", "tirion");
+
       const env: NodeJS.ProcessEnv = {};
       for (const key of [
-        "PATH", "HOME", "LANG", "LC_ALL", "TERM",
+        "HOME", "LANG", "LC_ALL", "TERM",
         "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME",
         "XDG_STATE_HOME", "XDG_RUNTIME_DIR"
       ]) {
@@ -111,7 +115,7 @@ export const scaffoldTools = [
       }
 
       return await new Promise<{ exitCode: number | null; signal: string | null; timedOut: boolean; stdout: string; stderr: string }>((resolve, reject) => {
-        const child = spawn("tirion", [
+        const child = spawn(tirionPath, [
           "--prompt", prompt,
           "--mode", "build",
           "--access", "workspace",
