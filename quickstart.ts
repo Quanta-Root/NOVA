@@ -50,7 +50,8 @@ const provider = new ChatCompletionsCompatibleProvider({
   id: "gemini",
   model,
   baseUrl,
-  apiKey
+  apiKey,
+  toolChoiceNoneAsText: true
 });
 
 function capProviderOutput(
@@ -110,27 +111,53 @@ const app = createOmega({
       return deny("Approval denied: this run is read-only.");
     }
 
+    const args = request.arguments;
+
+    if (
+      context.agent.id === "nova-verifier" &&
+      request.toolName === "terminal_exec"
+    ) {
+      if (
+        args.command !== "npm" ||
+        !Array.isArray(args.args) ||
+        args.args.length !== 2 ||
+        args.args[0] !== "run" ||
+        args.args[1] !== "typecheck" ||
+        args.cwd !== "." ||
+        typeof args.timeoutMs !== "number" ||
+        !Number.isInteger(args.timeoutMs) ||
+        args.timeoutMs < 1000 ||
+        args.timeoutMs > 120000
+      ) {
+        return deny("Approval denied: Verifier may run only npm run typecheck from the workspace root.");
+      }
+
+      return {
+        approved: true,
+        reason: "Authorized exact workspace typecheck for independent verification.",
+        reviewerId: "nova-verifier-typecheck-policy"
+      };
+    }
+
     if (context.agent.id !== "nova-coder") {
       return deny("Approval denied: only nova-coder may write.");
     }
 
     if (request.toolName !== "terminal_write") {
-      return deny("Approval denied: this smoke test permits terminal_write only.");
+      return deny("Approval denied: Coder may use terminal_write only.");
     }
 
-    const args = request.arguments;
-
     if (
-      args.path !== "NOVA_E2E_PROOF.md" ||
+      args.path !== "NOVA_GEMINI_E2E_PROOF_FINAL_20261223.md" ||
       typeof args.content !== "string" ||
       args.content.length > 12000
     ) {
-      return deny("Approval denied: only a bounded write to NOVA_E2E_PROOF.md is permitted.");
+      return deny("Approval denied: only a bounded write to NOVA_GEMINI_E2E_PROOF_FINAL_20261223.md is permitted.");
     }
 
     return {
       approved: true,
-      reason: "Authorized creation of the NOVA E2E proof artifact.",
+      reason: "Authorized creation of the fresh NOVA E2E proof artifact.",
       reviewerId: "nova-e2e-proof-policy"
     };
   }
