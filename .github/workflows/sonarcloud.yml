@@ -1,0 +1,44 @@
+name: NOVA Tests and SonarCloud
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Tests and Coverage Analysis
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests and generate LCOV
+        run: >
+          npx c8 --reporter=text --reporter=lcov
+          node --import tsx --test
+          workflow-selection.test.ts tools.test.ts
+
+      - name: Verify coverage report
+        run: test -s coverage/lcov.info
+
+      - name: SonarCloud analysis
+        uses: SonarSource/sonarqube-scan-action@v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
