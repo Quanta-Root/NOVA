@@ -227,7 +227,7 @@ export const scaffoldTools = [
       title: "Terminal Write",
       readOnly: false,
       destructive: true,
-      idempotent: false,
+      idempotent: true,
       risk: "high",
       approval: { mode: "always", reason: "Writing changes workspace files." },
       ...common

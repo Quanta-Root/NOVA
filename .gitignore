@@ -24,9 +24,3 @@ dist/
 
 # Local backup files
 *.bak
-
-# Generated test coverage
-coverage/
-
-# Temporary Omega evaluation artifacts
-.omega/framework/*.tmp
