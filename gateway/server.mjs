@@ -4,7 +4,9 @@ import crypto from "node:crypto";
 import { Readable } from "node:stream";
 
 const PORT = Number(process.env.PORT || 8080);
-const UPSTREAM = (process.env.UPSTREAM_BASE_URL || "http://freellmapi:3001/v1").replace(/\/+$/, "");
+let upstream = process.env.UPSTREAM_BASE_URL || "http://freellmapi:3001/v1";
+while (upstream.endsWith("/")) upstream = upstream.slice(0, -1);
+const UPSTREAM = upstream;
 const UPSTREAM_KEY_FILE = process.env.UPSTREAM_KEY_FILE || "/run/secrets/upstream_api_key";
 const MAX_BODY = 10 * 1024 * 1024;
 
@@ -16,7 +18,16 @@ const upstreamKey = fs.readFileSync(UPSTREAM_KEY_FILE, "utf8").trim();
 if (!upstreamKey) throw new Error("Upstream API key is empty");
 
 function authorized(header) {
-  const supplied = header?.match(/^Bearer\s+(.+)$/i)?.[1];
+  const value = typeof header === "string" ? header : "";
+  let separator = 0;
+  while (separator < value.length && value[separator].trim() !== "") separator++;
+
+  let tokenStart = separator;
+  while (tokenStart < value.length && value[tokenStart].trim() === "") tokenStart++;
+
+  const supplied = value.slice(0, separator).toLowerCase() === "bearer"
+    ? value.slice(tokenStart).trim()
+    : "";
   if (!supplied) return false;
 
   const a = Buffer.from(supplied);
